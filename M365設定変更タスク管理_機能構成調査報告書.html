@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>M365設定変更タスク管理 機能構成調査報告書（Forms×Lists×Power Automate）</title>
+<style>
+  :root{
+    --navy:#1a2a4a; --blue:#0f6cbd; --lightblue:#e8f1fb; --accent:#c7411a;
+    --green:#107c41; --amber:#986f0b; --gray:#f4f5f7; --border:#d5dbe3;
+    --text:#22262b; --sub:#5a6472;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:"Yu Gothic UI","Meiryo UI","Hiragino Sans",sans-serif;color:var(--text);line-height:1.75;background:#fff;font-size:15px;}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 28px 80px;}
+  header{background:linear-gradient(135deg,var(--navy) 0%,#25406e 60%,#0f6cbd 100%);color:#fff;padding:44px 28px 36px;}
+  header .inner{max-width:1080px;margin:0 auto;}
+  header .tag{display:inline-block;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.35);border-radius:20px;padding:2px 14px;font-size:12.5px;letter-spacing:.05em;margin-bottom:14px;}
+  header h1{font-size:26px;font-weight:700;line-height:1.45;}
+  header p.sub{margin-top:10px;font-size:13.5px;opacity:.85;}
+  h2{font-size:20px;color:var(--navy);border-left:6px solid var(--blue);padding:4px 0 4px 14px;margin:56px 0 18px;}
+  h3{font-size:16.5px;color:var(--navy);margin:30px 0 10px;padding-bottom:5px;border-bottom:2px solid var(--lightblue);}
+  h4{font-size:14.5px;color:var(--blue);margin:20px 0 8px;}
+  p{margin:8px 0;}
+  ul,ol{margin:8px 0 8px 24px;}
+  li{margin:4px 0;}
+  table{border-collapse:collapse;width:100%;margin:14px 0;font-size:13.5px;}
+  th{background:var(--navy);color:#fff;padding:8px 10px;text-align:left;font-weight:600;border:1px solid #33415e;}
+  td{padding:8px 10px;border:1px solid var(--border);vertical-align:top;background:#fff;}
+  tr:nth-child(even) td{background:#fafbfd;}
+  .ok{color:var(--green);font-weight:700;}
+  .warn{color:var(--amber);font-weight:700;}
+  .ng{color:var(--accent);font-weight:700;}
+  code{background:var(--gray);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-family:Consolas,"Courier New",monospace;font-size:12.5px;color:#8a2f0e;}
+  pre{background:#1e2430;color:#dde3ec;border-radius:8px;padding:14px 16px;overflow-x:auto;font-family:Consolas,monospace;font-size:12.5px;line-height:1.6;margin:12px 0;}
+  pre code{background:none;border:none;color:inherit;padding:0;}
+  .box{border:1px solid var(--border);border-radius:10px;padding:16px 20px;margin:14px 0;background:#fff;}
+  .box.note{background:#fff8e8;border-color:#e6cf8b;}
+  .box.note::before{content:"⚠ 注意";display:block;font-weight:700;color:var(--amber);margin-bottom:6px;font-size:13px;}
+  .box.point{background:#eef7f0;border-color:#a8d5b5;}
+  .box.point::before{content:"✔ ポイント";display:block;font-weight:700;color:var(--green);margin-bottom:6px;font-size:13px;}
+  .box.info{background:var(--lightblue);border-color:#a9c9e8;}
+  .box.info::before{content:"ℹ 補足";display:block;font-weight:700;color:var(--blue);margin-bottom:6px;font-size:13px;}
+  .arch{background:var(--gray);border:1px solid var(--border);border-radius:12px;padding:22px;margin:18px 0;overflow-x:auto;}
+  .arch .row{display:flex;gap:14px;align-items:stretch;justify-content:center;flex-wrap:wrap;margin:10px 0;}
+  .node{background:#fff;border:2px solid var(--blue);border-radius:10px;padding:10px 14px;min-width:170px;text-align:center;box-shadow:0 2px 5px rgba(0,0,0,.07);}
+  .node b{display:block;color:var(--navy);font-size:13.5px;}
+  .node span{font-size:11.5px;color:var(--sub);}
+  .node.forms{border-color:#0b7a3e;} .node.flow{border-color:#0a5fb4;background:#f0f6fd;}
+  .node.list{border-color:#8a5a00;} .node.out{border-color:#7a3aa0;}
+  .arrow{align-self:center;color:var(--sub);font-size:20px;font-weight:700;}
+  .down{text-align:center;color:var(--sub);font-size:20px;font-weight:700;margin:2px 0;}
+  .steps{counter-reset:step;margin:14px 0;}
+  .step{border:1px solid var(--border);border-left:6px solid var(--blue);border-radius:8px;padding:14px 18px;margin:10px 0;background:#fff;}
+  .step .t{font-weight:700;color:var(--navy);font-size:14.5px;margin-bottom:6px;}
+  .step .t::before{counter-increment:step;content:"手順 " counter(step) "：";color:var(--blue);}
+  .src{font-size:12px;color:var(--sub);margin-top:6px;}
+  .src a{color:var(--blue);word-break:break-all;}
+  a{color:var(--blue);}
+  .badge{display:inline-block;font-size:11px;border-radius:4px;padding:1px 8px;margin-right:6px;font-weight:700;vertical-align:middle;}
+  .badge.std{background:#e2efda;color:#107c41;border:1px solid #a9d18e;}
+  .badge.free{background:#e8f1fb;color:#0f6cbd;border:1px solid #a9c9e8;}
+  .badge.paid{background:#fdeaea;color:#c0392b;border:1px solid #efa9a9;}
+  .toc{background:var(--gray);border:1px solid var(--border);border-radius:10px;padding:18px 24px;margin:24px 0;}
+  .toc ol{margin-left:20px;}
+  .toc a{text-decoration:none;}
+  footer{border-top:1px solid var(--border);margin-top:60px;padding-top:16px;font-size:12px;color:var(--sub);}
+  @media print{header{-webkit-print-color-adjust:exact;} th{-webkit-print-color-adjust:exact;}}
+</style>
+</head>
+<body>
+<header>
+  <div class="inner">
+    <span class="tag">調査報告書｜2026年7月16日版</span>
+    <h1>M365環境 設定変更タスク管理システム<br>機能構成・作成手順 詳細調査報告書</h1>
+    <p class="sub">Microsoft Forms × Microsoft Lists × Power Automate による構成 ─ Microsoft 365 E3 ライセンスのみ・追加費用ゼロで全要件充足（Microsoft公式ドキュメント 2025〜2026年版に基づく）</p>
+  </div>
+</header>
+<div class="wrap">
+
+<div class="toc">
+  <b>目次</b>
+  <ol>
+    <li><a href="#s1">結論（エグゼクティブサマリー）</a></li>
+    <li><a href="#s2">前提の確認とライセンス充足性</a></li>
+    <li><a href="#s3">要件充足マトリクス</a></li>
+    <li><a href="#s4">全体アーキテクチャ</a></li>
+    <li><a href="#s5">データ設計（リスト・ライブラリ定義）</a></li>
+    <li><a href="#s6">作成手順 STEP 1：SharePoint サイトとリストの作成</a></li>
+    <li><a href="#s7">作成手順 STEP 2：Forms（タスク登録・履歴明細登録）の作成</a></li>
+    <li><a href="#s8">作成手順 STEP 3：Power Automate フローの作成（4本）</a></li>
+    <li><a href="#s9">作成手順 STEP 4：一覧表示ビューと Teams 共有</a></li>
+    <li><a href="#s10">更新ログの保管と出力（3層構成）</a></li>
+    <li><a href="#s11">補足要件①：承認依頼フロー（ワンクリック承認）</a></li>
+    <li><a href="#s12">補足要件②：ガントチャート管理（4案比較）</a></li>
+    <li><a href="#s13">制限事項・運用上の注意</a></li>
+    <li><a href="#s14">出典一覧</a></li>
+  </ol>
+</div>
+
+<h2 id="s1">1. 結論（エグゼクティブサマリー）</h2>
+<div class="box point">
+  <b>Microsoft 365 E3 ライセンスのみで、追加費用ゼロで必須要件はすべて実現可能です。</b><br>
+  構成は「<b>SharePoint リスト2本（タスク管理＋履歴明細）＋証跡ドキュメントライブラリ＋Forms 2本＋Power Automate フロー4本</b>」。本構成に必要なコネクタ（SharePoint / Forms / Approvals / Outlook / Teams / OneDrive / Excel Online）は<b>すべて標準コネクタ</b>であることを Microsoft 公式コネクタ一覧（2026年7月14日更新版）で確認済みです。補足要件の承認フローも標準の Approvals コネクタで「Teams／Outlook 上の承認ボタンをワンクリック → 承認者アカウントと承認日時をリストへ自動書き戻し」が実現できます。
+</div>
+<ul>
+  <li><b>必須要件6項目：すべて充足</b>（詳細は §3 マトリクス）。</li>
+  <li><b>補足要件①（ワンクリック承認）：充足。</b>Approvals は標準コネクタで、応答出力に「承認者の表示名・メールアドレス・応答日時」が含まれ、SharePoint「項目の更新」で書き戻すチュートリアルが Microsoft 公式に存在します。</li>
+  <li><b>補足要件②（ガント）：条件付き充足。</b>Microsoft Lists にネイティブのガントビューは存在しません（2026年時点）。追加費用ゼロなら「リストビューの JSON 書式設定（PnP 公式サンプル）」が現実解、本格運用なら Planner Plan 1（約 $10/ユーザー/月）の追加が正攻法です（§12 で4案比較）。</li>
+</ul>
+
+<h2 id="s2">2. 前提の確認とライセンス充足性</h2>
+<table>
+  <tr><th style="width:34%">前提</th><th style="width:14%">判定</th><th>確認結果</th></tr>
+  <tr><td>M365環境の設定変更のタスク管理である</td><td class="ok">問題なし</td><td>変更管理（作業前承認 → 実施 → 証跡保管 → 報告）のワークフローとして本構成はそのまま適合。MS問合せ番号列によりMicrosoftサポートケースとの紐付けも可能。</td></tr>
+  <tr><td>タスク登録〜管理まで全て1人</td><td class="ok">問題なし</td><td>フロー・Forms・リストの所有者を全て自分に集約可能。<b>ただし属人化リスクあり</b>：フローの共同所有者に上長等を追加しておくことを推奨（§13）。Forms のファイルアップロード先が「作成者個人の OneDrive」になる点も、フローで SharePoint へ即時転送する設計で解消。</td></tr>
+  <tr><td>報告先は複数名（インフラ管理者）</td><td class="ok">問題なし</td><td>①リスト閲覧権限の付与（一覧・履歴・証跡を直接参照）、②Teams チャネルの Lists タブ共有、③承認依頼の複数名宛て送信（「最初の応答」または「全員必須」を選択可）、④CSV定期出力メール配信、の4経路で対応可能。</td></tr>
+  <tr><td>日本語環境の Microsoft 365 E3</td><td class="ok">問題なし</td><td>E3 には SharePoint (Plan 2)・Microsoft Forms (Plan E3)・Power Automate for Office 365（シード権：標準コネクタのみ）が含まれることを公式サービスプラン一覧で確認。承認フロー保存先の Dataverse は<b>既定環境なら自動作成され追加費用不要</b>。フロー実行の API 上限は 6,000リクエスト/ユーザー/日（公式値。現在は移行期間中で実質さらに緩い）で、1人運用のタスク管理では到底達しない水準。</td></tr>
+</table>
+<h3>本構成で使用するコネクタとライセンス区分</h3>
+<table>
+  <tr><th>コネクタ</th><th>区分</th><th>用途</th></tr>
+  <tr><td>SharePoint</td><td><span class="badge std">標準</span></td><td>リストへの項目作成・更新・取得、証跡ファイル保存、HTTP要求（バージョン履歴取得）</td></tr>
+  <tr><td>Microsoft Forms</td><td><span class="badge std">標準</span></td><td>タスク登録・履歴明細登録のトリガーと回答取得</td></tr>
+  <tr><td>Approvals（承認）</td><td><span class="badge std">標準</span></td><td>作業前承認依頼・ワンクリック承認・承認者/日時の取得</td></tr>
+  <tr><td>Office 365 Outlook / Microsoft Teams</td><td><span class="badge std">標準</span></td><td>承認通知（実用的なメッセージ／アダプティブカード）、完了報告メール</td></tr>
+  <tr><td>OneDrive for Business</td><td><span class="badge std">標準</span></td><td>Forms アップロードファイルの取得（SharePoint への転送元）</td></tr>
+  <tr><td>Excel Online (Business)・データ操作</td><td><span class="badge std">標準</span></td><td>更新ログの CSV/Excel 出力</td></tr>
+</table>
+<p class="src">出典：標準コネクタ一覧 <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/connectors/connector-reference/connector-reference-standard-connectors">learn.microsoft.com/connectors/connector-reference-standard-connectors</a>／E3シード権の範囲 <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/power-platform/admin/power-automate-licensing/types">Power Automate ライセンスの種類</a>（2026-03-30版）／API上限 <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/power-platform/admin/api-request-limits-allocations">要求の制限と割り当て</a></p>
+
+<h2 id="s3">3. 要件充足マトリクス</h2>
+<table>
+  <tr><th style="width:38%">要件</th><th style="width:10%">充足</th><th>実現方式（本報告書の該当章）</th></tr>
+  <tr><td>項目：管理No／管理タスク名／ステータス／履歴明細／更新日付／証跡保管パス／証跡添付／MS問合せ番号</td><td class="ok">◎</td><td>親リスト「タスク管理」＋子リスト「履歴明細」の2リストに分割して全8項目を定義（§5）</td></tr>
+  <tr><td>タスク1行に対し履歴は複数行（管理No・管理タスク名のみ必須）</td><td class="ok">◎</td><td>子リストから親リストへの<b>ルックアップ（参照）列</b>で1対多を構成。管理タスク名はルックアップの「追加表示列」で親から自動表示されるため、明細側は管理Noの指定だけでよい（§5）</td></tr>
+  <tr><td>タスクの登録は Forms で</td><td class="ok">◎</td><td>Forms①＋フロー1「新しい応答が送信されるとき→項目の作成」＋ID列ベースの管理No自動採番（§7・§8）</td></tr>
+  <tr><td>明細の登録は Forms で</td><td class="ok">◎</td><td>Forms②（ファイルアップロード質問付き）＋フロー2。添付は OneDrive から証跡ライブラリへ自動転送し、保管パスを自動記入（§7・§8）</td></tr>
+  <tr><td>一覧表表示機能</td><td class="ok">◎</td><td>Lists のビュー（グループ化・フィルター・カレンダー／掲示板）＋Teams タブ共有（§9）</td></tr>
+  <tr><td>更新ログの保管（更新日付とアカウント）と出力</td><td class="ok">◎</td><td>3層構成：①リストのバージョン履歴（既定有効・更新者/日時を自動記録）②フロー3で更新ログリストへ永続追記 ③フロー4で CSV 定期出力。加えて Purview 監査（E3標準・180日）が最終防衛線（§10）</td></tr>
+  <tr><td>【補足】承認依頼 Forms 通知 → 承認ボタン → 承認日付・承認者アカウントを自動登録</td><td class="ok">◎</td><td>フロー2に Approvals「開始して承認を待機」を組み込み。Teams アダプティブカード／Outlook 実用的メッセージ上の承認ボタン→応答者メール・応答日時をリストへ「項目の更新」（§11）</td></tr>
+  <tr><td>【補足】ガントチャート管理</td><td class="warn">○（条件付き）</td><td>Lists 標準にガントなし。E3のみ＝JSONビュー書式（PnPサンプル）、本格＝Planner Plan 1 追加。4案比較（§12）</td></tr>
+</table>
+
+<h2 id="s4">4. 全体アーキテクチャ</h2>
+<div class="arch">
+  <div class="row">
+    <div class="node forms"><b>Forms①<br>タスク登録フォーム</b><span>管理タスク名／ステータス／予定日 等</span></div>
+    <div class="node forms"><b>Forms②<br>履歴明細登録フォーム</b><span>管理No／履歴明細／証跡ファイル添付／MS問合せ番号／承認要否</span></div>
+  </div>
+  <div class="down">▼ トリガー「新しい応答が送信されるとき」</div>
+  <div class="row">
+    <div class="node flow"><b>フロー1：タスク登録</b><span>項目の作成 → 管理No自動採番（ID列ベース）</span></div>
+    <div class="node flow"><b>フロー2：明細登録＋証跡転送＋承認</b><span>JSON解析 → 証跡ライブラリへコピー → 承認待機 → 書き戻し</span></div>
+  </div>
+  <div class="down">▼</div>
+  <div class="row">
+    <div class="node list"><b>リストA：タスク管理（親）</b><span>管理No・タスク名・ステータス・承認日付・承認者</span></div>
+    <div class="node list"><b>リストB：履歴明細（子）</b><span>ルックアップで親に連結・証跡保管パス・MS問合せ番号</span></div>
+    <div class="node list"><b>証跡保管ライブラリ</b><span>/管理No別フォルダー/ にファイル保存</span></div>
+  </div>
+  <div class="down">▼ 「項目が作成または変更されたとき」</div>
+  <div class="row">
+    <div class="node flow"><b>フロー3：更新ログ追記</b><span>更新者アカウント・更新日時を監査リストへ</span></div>
+    <div class="node flow"><b>フロー4：定期CSV出力</b><span>毎月1日にCSV生成→ライブラリ保存→管理者へメール</span></div>
+  </div>
+  <div class="down">▼</div>
+  <div class="row">
+    <div class="node out"><b>一覧ビュー／Teams タブ</b><span>インフラ管理者へ共有</span></div>
+    <div class="node out"><b>ガントビュー</b><span>JSONビュー書式 or Planner Plan 1</span></div>
+    <div class="node out"><b>Purview 監査ログ</b><span>E3標準・180日（最終防衛線）</span></div>
+  </div>
+</div>
+
+<h2 id="s5">5. データ設計（リスト・ライブラリ定義）</h2>
+<p>「タスク1行：履歴複数行」の要件から、<b>親子2リスト構成</b>とします。SharePoint のルックアップ列は親リストの「1行テキスト・数値・日付」列を子リスト側に追加表示できるため、明細側は管理No（ルックアップ）を選ぶだけで管理タスク名が自動表示されます。</p>
+
+<h3>リストA：タスク管理（親リスト）</h3>
+<table>
+  <tr><th>列名</th><th>型</th><th>必須</th><th>備考</th></tr>
+  <tr><td>管理No</td><td>1行テキスト</td><td>○</td><td><b>フロー1で自動採番</b>（例：<code>TSK-0001</code>。ID列を基にゼロ埋め）。「一意の値を適用」をオン。計算列でのID参照は未サポートのためフロー方式が公式推奨。</td></tr>
+  <tr><td>管理タスク名（タイトル列を改名）</td><td>1行テキスト</td><td>○</td><td>標準の「タイトル」列の表示名を変更して使用（ルックアップの親列に使える型を維持）</td></tr>
+  <tr><td>ステータス</td><td>選択肢</td><td>○</td><td>例：未着手／承認依頼中／承認済／作業中／完了／保留。掲示板（ボード）ビューのグループ化キーにも使用</td></tr>
+  <tr><td>予定開始日／予定終了日</td><td>日付と時刻</td><td>－</td><td>ガント・カレンダービュー用（補足要件②のため追加を推奨）</td></tr>
+  <tr><td>承認日付</td><td>日付と時刻</td><td>－</td><td>フロー2（承認）で自動記入</td></tr>
+  <tr><td>承認者</td><td>ユーザーまたはグループ</td><td>－</td><td>フロー2で承認応答者のメールアドレスから自動記入（アカウントとして記録）</td></tr>
+  <tr><td>MS問合せ番号</td><td>1行テキスト</td><td>－</td><td>タスクレベルの代表番号（明細ごとの番号はリストB側）</td></tr>
+  <tr><td>更新日時／更新者</td><td>システム列</td><td>自動</td><td>Modified／Editor。ビューに表示するだけで「更新日付＋アカウント」の表示要件を満たす</td></tr>
+</table>
+
+<h3>リストB：履歴明細（子リスト）</h3>
+<table>
+  <tr><th>列名</th><th>型</th><th>必須</th><th>備考</th></tr>
+  <tr><td>管理No</td><td><b>ルックアップ（参照）</b>→リストA「管理No」列</td><td>○</td><td>「その他のオプション」で<b>追加列として「管理タスク名（タイトル）」を展開表示</b>。リレーションシップは「削除の制限」を選択（親削除時に明細が孤立するのを防止）</td></tr>
+  <tr><td>履歴明細</td><td>複数行テキスト</td><td>－</td><td>作業内容・経過を記載（追記モードは使わずフロー3のログで代替）</td></tr>
+  <tr><td>更新日付</td><td>日付と時刻</td><td>－</td><td>作業実施日（システムの Modified とは別に、業務上の日付として保持）</td></tr>
+  <tr><td>証跡保管パス</td><td>ハイパーリンク</td><td>－</td><td><b>フロー2が自動記入</b>（証跡ライブラリへ転送したファイル／フォルダーのURL）</td></tr>
+  <tr><td>証跡添付</td><td>添付ファイル（標準機能）</td><td>－</td><td>リスト標準の添付機能も併用可。ただし主経路は Forms アップロード→ライブラリ転送（検索性・容量管理の面で優位）</td></tr>
+  <tr><td>MS問合せ番号</td><td>1行テキスト</td><td>－</td><td>サポートケース番号（例：<code>2607160040001234</code>）</td></tr>
+</table>
+
+<h3>証跡保管ライブラリ／更新ログリスト</h3>
+<table>
+  <tr><th>名称</th><th>種類</th><th>構成</th></tr>
+  <tr><td>証跡保管庫</td><td>ドキュメントライブラリ</td><td>フロー2が <code>/証跡保管庫/&lt;管理No&gt;/</code> フォルダー配下にファイルを作成。バージョン管理は既定で有効（ライブラリ既定500版）</td></tr>
+  <tr><td>更新ログ</td><td>リスト</td><td>列：対象リスト名／項目ID／管理No／操作内容／更新者メール／更新日時。フロー3が追記専用で書き込み（手動編集禁止の運用）</td></tr>
+</table>
+<p class="src">出典：ルックアップ列とリスト関係 <a target="_blank" rel="noopener" href="https://support.microsoft.com/en-us/office/create-list-relationships-by-using-unique-and-lookup-columns-80a3e0a6-8016-41fb-ad09-8bf16d490632">一意の列および参照列を使用したリスト関係の作成</a>／計算列でID参照不可 <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/answers/questions/5196175/my-calculated-column-for-an-auto-incremented-numbe">Microsoft Q&amp;A</a></p>
+<div class="box note">
+  ルックアップで子ビューに展開できる親列は「1行テキスト・数値・日付・単一値ルックアップ」のみ（選択肢・複数行テキストは不可）。このため「管理タスク名」は標準タイトル列（1行テキスト）の改名で実装します。また1ビューあたりのルックアップ系列は既定12列までです。
+</div>
+
+<h2 id="s6">6. 作成手順 STEP 1：SharePoint サイトとリストの作成</h2>
+<div class="steps">
+  <div class="step"><div class="t">SharePoint チームサイトを作成</div>
+  SharePoint スタートページ →「+サイトの作成」→「チームサイト」→ 名称例「M365設定変更管理」。プライバシーは「プライベート」とし、メンバーにインフラ管理者（報告先）を追加します。Teams 連携を使う場合は Teams 側でチーム作成→付随サイトを使う方が後のタブ共有が簡単です。</div>
+  <div class="step"><div class="t">リストA「タスク管理」を作成</div>
+  サイトの「+新規」→「リスト」→「空白のリスト」。§5 の列定義どおり列を追加します。タイトル列の改名は「リストの設定 → 列 → Title → 表示名を『管理タスク名』に変更」。管理No列は「+列の追加 → 1行テキスト」→ 列の詳細設定で「一意の値を適用＝はい」。</div>
+  <div class="step"><div class="t">リストB「履歴明細」を作成し、ルックアップで親に連結</div>
+  「+列の追加」→「参照（ルックアップ）」→ 参照先リスト＝タスク管理、列＝管理No。「その他のオプション」で「管理タスク名（タイトル）」にチェックし追加表示、「削除の制限」を有効化。この列を必須に設定します。</div>
+  <div class="step"><div class="t">ドキュメントライブラリ「証跡保管庫」と リスト「更新ログ」を作成</div>
+  「+新規 → ドキュメントライブラリ」で証跡保管庫を作成（フォルダーはフロー2が自動生成するため手動作成不要）。更新ログリストは §5 の列で作成します。</div>
+  <div class="step"><div class="t">バージョン設定の確認</div>
+  各リストの「設定 → リストの設定 → バージョン設定」。Microsoft 365 では新規リストのバージョン管理は既定で有効（既定50版）。変更管理の証跡として<b>500版程度への引き上げを推奨</b>（リストは 1〜50,000 の範囲で設定可能。管理センターの組織一括設定はライブラリのみ対象で、リストは個別設定が必要）。</div>
+  <div class="step"><div class="t">権限設定</div>
+  報告先のインフラ管理者には「閲覧」または「編集」権限を付与。更新ログリストのみ「閲覧」に制限し、書き込みはフロー実行アカウント（自分）だけにします（サイト権限の継承を停止して個別設定）。</div>
+</div>
+<p class="src">出典：バージョン管理の既定有効化 <a target="_blank" rel="noopener" href="https://support.microsoft.com/en-us/sharepoint/lists/documents-and-library/how-versioning-works-in-lists-and-libraries">リストとライブラリでのバージョン管理のしくみ</a>／上限設定 <a target="_blank" rel="noopener" href="https://support.microsoft.com/en-us/sharepoint/lists/documents-and-library/enable-and-configure-versioning-for-a-list-or-library">バージョン管理の有効化と構成</a>／組織既定はライブラリのみ <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/sharepoint/set-default-org-version-limits">learn.microsoft.com/sharepoint/set-default-org-version-limits</a></p>
+
+<h2 id="s7">7. 作成手順 STEP 2：Forms の作成</h2>
+<h3>Forms①「設定変更タスク登録」</h3>
+<table>
+  <tr><th>質問</th><th>形式</th><th>必須</th></tr>
+  <tr><td>管理タスク名</td><td>テキスト（短い回答）</td><td>○</td></tr>
+  <tr><td>ステータス</td><td>選択肢（未着手／作業中 等）</td><td>○</td></tr>
+  <tr><td>予定開始日／予定終了日</td><td>日付</td><td>－</td></tr>
+  <tr><td>概要・目的</td><td>テキスト（長い回答）</td><td>－</td></tr>
+</table>
+<h3>Forms②「履歴明細登録」</h3>
+<table>
+  <tr><th>質問</th><th>形式</th><th>必須</th></tr>
+  <tr><td>管理No</td><td>テキスト（短い回答）※下記注意</td><td>○</td></tr>
+  <tr><td>履歴明細（作業内容）</td><td>テキスト（長い回答）</td><td>－</td></tr>
+  <tr><td>更新日付（作業日）</td><td>日付</td><td>－</td></tr>
+  <tr><td>証跡ファイル</td><td><b>ファイルのアップロード</b>（最大10ファイル、1ファイル 10MB/100MB/1GB から選択）</td><td>－</td></tr>
+  <tr><td>MS問合せ番号</td><td>テキスト</td><td>－</td></tr>
+  <tr><td>作業前承認を依頼する</td><td>選択肢（はい／いいえ）</td><td>○</td></tr>
+</table>
+<div class="box note">
+  <b>Forms の2つの制約（公式確認済み）</b><br>
+  ① Forms の選択肢を SharePoint リストから<b>動的に取得することは不可</b>（Microsoft サポート回答）。管理No はテキスト入力とし、フロー2 で「該当親項目が見つからない場合は自分へエラーメール通知」を組み込んで誤入力対策をします（選択肢の手動同期でも代替可）。<br>
+  ② ファイルのアップロード質問は「<b>組織内のユーザーのみ回答可能</b>」設定時のみ利用でき、ファイルは<b>フォーム作成者の OneDrive</b>（個人フォーム：<code>Apps &gt; Microsoft Forms &gt; フォーム名 &gt; 質問名</code>）に保存されます。本構成ではフロー2が即時に SharePoint 証跡保管庫へ転送するため、OneDrive は一時置き場となります。
+</div>
+<div class="box info">
+  代替案：<b>Microsoft Lists の新しいフォーム機能</b>（リストのコマンドバー「Forms」）でも組織内向けの入力フォームを作成でき、回答が直接リスト項目になるためフローが1本不要になります。ただしファイルアップロード→別ライブラリ転送や承認起動の柔軟性は Forms＋Power Automate 構成が上のため、本報告書は Forms 構成を主軸とします。
+</div>
+<p class="src">出典：ファイルアップロード仕様 <a target="_blank" rel="noopener" href="https://support.microsoft.com/en-us/forms/add-questions-that-allow-for-file-uploads-in-microsoft-forms">Add questions that allow for file uploads</a>／動的選択肢不可 <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/answers/questions/5166536/possible-to-create-a-dynamic-dropdown-list-for-for">Microsoft Q&amp;A</a>／Listsフォーム新機能 <a target="_blank" rel="noopener" href="https://techcommunity.microsoft.com/blog/spblog/microsoft-lists-forms-whats-new/4374037">Microsoft Lists forms – What's new</a>／Forms上限（200問・500万回答） <a target="_blank" rel="noopener" href="https://support.microsoft.com/en-us/office/form-question-response-and-character-limits-in-microsoft-forms-ec15323d-92a4-4c33-bf88-3fdb9e5b5fea">公式上限一覧</a></p>
+
+<h2 id="s8">8. 作成手順 STEP 3：Power Automate フローの作成</h2>
+
+<h3>フロー1：タスク登録（Forms①→リストA＋自動採番）</h3>
+<div class="steps">
+  <div class="step"><div class="t">トリガー設定</div>
+  Power Automate（make.powerautomate.com）→「+作成」→「自動化したクラウドフロー」→ トリガー：Microsoft Forms「<b>新しい応答が送信されるとき</b>」→ フォームID＝Forms①を選択。</div>
+  <div class="step"><div class="t">応答の取得</div>
+  アクション：Microsoft Forms「<b>応答の詳細を取得する</b>」→ フォームID＝Forms①、応答ID＝トリガーの動的コンテンツ「応答ID」。</div>
+  <div class="step"><div class="t">項目の作成</div>
+  アクション：SharePoint「<b>項目の作成</b>」→ サイト＝M365設定変更管理、リスト＝タスク管理。管理タスク名（タイトル）・ステータス・予定日に応答の動的コンテンツをマッピング。管理No はここでは空のまま。</div>
+  <div class="step"><div class="t">管理Noの自動採番</div>
+  アクション：SharePoint「<b>項目の更新</b>」→ ID＝「項目の作成」の出力 ID。管理No 列に式を設定：<pre><code>concat('TSK-', formatNumber(outputs('項目の作成')?['body/ID'], '0000'))</code></pre>
+  ID 列は SharePoint が項目作成時に自動付与する連番のため重複しません（計算列での ID 参照は未サポートのため、この「作成→更新」2段方式が公式に案内される回避策です）。</div>
+  <div class="step"><div class="t">登録完了通知（任意）</div>
+  Office 365 Outlook「メールの送信(V2)」で自分宛てに管理No入りの登録完了通知。</div>
+</div>
+
+<h3>フロー2：履歴明細登録＋証跡転送＋承認（Forms②→リストB）</h3>
+<div class="steps" style="counter-reset:step;">
+  <div class="step"><div class="t">トリガー〜応答取得</div>
+  フロー1と同様に Forms②に対して「新しい応答が送信されるとき」→「応答の詳細を取得する」。</div>
+  <div class="step"><div class="t">親タスクの特定</div>
+  SharePoint「<b>複数の項目の取得</b>」→ リスト＝タスク管理、フィルタークエリ：<pre><code>KanriNo eq '&lt;応答の「管理No」&gt;'</code></pre>
+  （KanriNo は管理No列の内部名。）「条件」で取得件数が 0 の場合は自分へエラー通知メールを送って終了（誤入力対策）。</div>
+  <div class="step"><div class="t">明細項目の作成</div>
+  SharePoint「<b>項目の作成</b>」→ リスト＝履歴明細。管理No（ルックアップ）には親項目の <b>ID</b> を指定、履歴明細・更新日付・MS問合せ番号に応答をマッピング。</div>
+  <div class="step"><div class="t">証跡ファイルの JSON 解析</div>
+  Forms のファイルアップロード回答は「ファイル名と URL を含む JSON 文字列」として返るため、データ操作「<b>JSONの解析</b>」を追加。コンテンツ＝証跡ファイルの回答、スキーマは一度テスト実行した実行履歴の出力を「サンプルから生成」に貼り付けて作成します（Microsoft 公式手順）。<pre><code>スキーマ例:
+[ { "name": "作業ログ.png", "link": "https://tenant-my.sharepoint.com/...", "id": "01ABC...", "size": 12345, "type": null } ]</code></pre></div>
+  <div class="step"><div class="t">証跡保管庫への転送とパス書き込み</div>
+  「<b>Apply to each</b>」（対象＝JSON解析の body）内で：<br>
+  ① OneDrive for Business「<b>パスによるファイル コンテンツの取得</b>」（パスは <code>/Apps/Microsoft Forms/フォーム名/質問名/</code> ＋ <code>items('Apply_to_each')?['name']</code>。ID指定の「ファイルコンテンツの取得」でも可）<br>
+  ② SharePoint「<b>ファイルの作成</b>」→ フォルダーパス＝<code>/証跡保管庫/&lt;管理No&gt;</code>（存在しなければ自動作成）、ファイル名＝<code>items('Apply_to_each')?['name']</code>、コンテンツ＝①の出力<br>
+  ③ ループ後、SharePoint「<b>項目の更新</b>」で明細の「証跡保管パス」列に②の出力「リンク（ItemUrl）」またはフォルダーURLを書き込み。</div>
+  <div class="step"><div class="t">承認分岐（§11 で詳述）</div>
+  「条件」：応答「作業前承認を依頼する」＝はい → Approvals「開始して承認を待機」へ。いいえ → 親タスクのステータス・更新のみ。</div>
+  <div class="step"><div class="t">親タスクの更新</div>
+  SharePoint「項目の更新」で親タスクのステータスを更新（承認依頼中／作業中など）。Modified（更新日時）と Editor（更新者）はシステムが自動記録します。</div>
+</div>
+<p class="src">出典：Forms→リスト作成とアップロードJSON解析の公式手順 <a target="_blank" rel="noopener" href="https://learn.microsoft.com/ja-jp/power-automate/forms/popular-scenarios">Microsoft Forms でよく使用されるシナリオ</a>（2026-01版）／Formsコネクタ仕様 <a target="_blank" rel="noopener" href="https://learn.microsoft.com/ja-jp/connectors/microsoftforms/">コネクタリファレンス</a></p>
+
+<h3>フロー3：更新ログ追記／フロー4：定期CSV出力 → §10 参照。</h3>
+
+<h2 id="s9">9. 作成手順 STEP 4：一覧表示ビューと Teams 共有</h2>
+<ul>
+  <li><b>タスク一覧ビュー（リストA）</b>：既定ビューに 管理No／管理タスク名／ステータス／承認日付／承認者／更新日時／更新者 を表示。「更新者」「更新日時」はシステム列のため「+列の追加 → 列の表示/非表示」でチェックするだけで表示できます。</li>
+  <li><b>ステータス別掲示板ビュー</b>：「ビューの作成 → 掲示板（ボード）」でステータス列によるかんばん表示。</li>
+  <li><b>履歴明細のグループ化ビュー（リストB）</b>：「ビューの作成 → リスト」→ グループ化＝「管理No」。タスクごとに履歴が束ねられた一覧表になります。ルックアップの追加表示列「管理タスク名」も列に含めます。</li>
+  <li><b>カレンダービュー（リストA）</b>：予定開始日／予定終了日でカレンダー表示（日／週／月）。</li>
+  <li><b>Teams タブ共有</b>：報告先チャネルの「+」→「Lists」アプリ → 既存リストを追加。チームメンバー（インフラ管理者）はTeams内で直接一覧を参照できます（個人用マイリストは不可、SharePoint保存リストのみ）。</li>
+</ul>
+<p class="src">出典：ビューの作成 <a target="_blank" rel="noopener" href="https://support.microsoft.com/en-us/office/create-or-change-the-view-of-a-list-25393905-087c-4b0a-9fb4-5c1e165b99b7">Create or change the view of a list</a>／Teams の Lists <a target="_blank" rel="noopener" href="https://support.microsoft.com/en-us/office/get-started-with-lists-in-teams-c971e46b-b36c-491b-9c35-efeddd0297db">Get started with Lists in Teams</a></p>
+
+<h2 id="s10">10. 更新ログの保管と出力（3層構成）</h2>
+<p>「更新日付とアカウントの保管＋出力」は、保持期間と粒度の異なる3層で担保します。</p>
+<table>
+  <tr><th>層</th><th>仕組み</th><th>保持</th><th>出力方法</th></tr>
+  <tr><td>第1層：バージョン履歴</td><td>リスト標準機能（既定有効）。列値の変更ごとに「誰が・いつ・何を」を自動記録</td><td>設定バージョン数まで（推奨500版）</td><td>項目 →「バージョン履歴」で画面確認。一括出力は第2層で代替</td></tr>
+  <tr><td>第2層：更新ログリスト（フロー3）</td><td>「項目が作成または変更されたとき」→ 更新ログリストへ追記</td><td>無期限（自前保管）</td><td>①標準「エクスポート → Excel/CSV」（CSVは30,000行上限）②フロー4で定期CSV</td></tr>
+  <tr><td>第3層：Purview 監査（Standard）</td><td>E3標準・既定有効。<code>ListItemCreated / ListItemUpdated / ListItemDeleted</code> が自動記録</td><td><b>180日</b>（E3は延長不可）</td><td>Purviewポータル「監査」で検索 → CSVエクスポート（最大50,000行）。PowerShell は <code>Search-UnifiedAuditLog</code></td></tr>
+</table>
+
+<h3>フロー3：更新ログ追記の作成手順</h3>
+<div class="steps" style="counter-reset:step;">
+  <div class="step"><div class="t">トリガー</div>
+  SharePoint「<b>項目が作成または変更されたとき</b>」→ リスト＝タスク管理。（履歴明細用に同型のフローをもう1本、またはリスト名を変えて複製。）</div>
+  <div class="step"><div class="t">無限ループ対策の確認</div>
+  書き込み先が<b>別リスト（更新ログ）</b>のため自己再トリガーは発生しません。<b>更新ログリスト自身を対象にした created/modified フローは作らないこと</b>。もし将来トリガー対象リストへ書き戻すフローを追加する場合は、トリガーの「設定 → トリガー条件」に除外式（例：<code>@not(equals(triggerBody()?['Editor']?['Email'], '自分のUPN'))</code>）を設定します（Microsoft 公式アンチパターン集の推奨）。</div>
+  <div class="step"><div class="t">ログ項目の作成</div>
+  SharePoint「項目の作成」→ リスト＝更新ログ。対象リスト名／項目ID／管理No／更新者メール（動的コンテンツ「更新者 Email」）／更新日時（「更新日時」）をマッピング。</div>
+</div>
+
+<h3>フロー4：定期CSV出力の作成手順</h3>
+<div class="steps" style="counter-reset:step;">
+  <div class="step"><div class="t">トリガー</div>「スケジュール済みクラウドフロー」→ 繰り返し（Recurrence）：例 毎月1日 9:00。</div>
+  <div class="step"><div class="t">ログ取得</div>SharePoint「<b>複数の項目の取得</b>」→ リスト＝更新ログ。件数が多い場合はアクション設定で「<b>改ページ（Pagination）</b>」をオンにし、しきい値を引き上げ（既定の取得上限対策）。</div>
+  <div class="step"><div class="t">CSV生成と保存</div>データ操作「<b>CSVテーブルの作成</b>」→ SharePoint「<b>ファイルの作成</b>」（証跡保管庫/更新ログ出力/ フォルダーに <code>更新ログ_yyyyMM.csv</code>）。</div>
+  <div class="step"><div class="t">配信</div>Office 365 Outlook「メールの送信(V2)」でインフラ管理者へファイルリンクを送付（Excel形式が必要なら Excel Online (Business) コネクタで表に追記する方式も可）。</div>
+</div>
+<div class="box note">
+  Purview 監査（第3層）は E3 では保持180日・延長不可のため、<b>長期証跡の本命は第2層（更新ログリスト＋定期CSV）</b>です。標準エクスポートの CSV は30,000行上限があるため、大量ログはフロー4方式を使用してください。文字コードは UTF-8（BOM付きでないと Excel で文字化けする場合あり。「ファイルの作成」の内容に <code>decodeUriComponent('%EF%BB%BF')</code> を先頭連結すると回避可能）。
+</div>
+<p class="src">出典：バージョン履歴 <a target="_blank" rel="noopener" href="https://support.microsoft.com/en-us/sharepoint/data-and-lists/view-the-version-history-of-an-item-or-file-in-a-list-or-library">項目のバージョン履歴の表示</a>／アンチパターン（無限ループ） <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/power-automate/guidance/coding-guidelines/avoid-anti-patterns">Avoid anti-patterns</a>／CSVテーブル作成 <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/power-automate/data-operations">データ操作の使用</a>／エクスポート標準機能 <a target="_blank" rel="noopener" href="https://support.microsoft.com/en-us/sharepoint/lists/data-and-lists/export-to-excel-from-sharepoint-or-lists">Export to Excel/CSV</a>／Purview監査の対象イベント <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/purview/audit-log-activities">Audit log activities（SharePoint list activities）</a>／監査の保持180日 <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/purview/audit-solutions-overview">Audit solutions overview</a></p>
+
+<h2 id="s11">11. 補足要件①：承認依頼フロー（ワンクリック承認）</h2>
+<div class="box point">
+  補足要件「Forms で承認依頼 → 管理者は承認ボタンを押すだけ → LIST に承認日付と承認者アカウントが登録される」は、<b>標準コネクタの Approvals（承認）で完全に実現可能</b>です。承認者は Outlook の実用的なメッセージ（actionable message）、Teams のアダプティブカード、Power Automate 承認センターのいずれからも<b>ワンクリックで応答</b>でき、応答の出力には承認者の表示名・メールアドレス・応答日時・コメントが含まれます（公式コネクタ仕様で確認済み）。
+</div>
+<h3>フロー2への組み込み手順（承認分岐の中身）</h3>
+<div class="steps" style="counter-reset:step;">
+  <div class="step"><div class="t">承認アクションの追加</div>
+  Approvals「<b>開始して承認を待機</b>」を追加。承認の種類は5種から選択：<br>
+  ・<b>承認/拒否 - 最初に応答</b>（推奨：複数のインフラ管理者の誰か1名が承認すれば完了）<br>
+  ・承認/拒否 - すべてのユーザーの承認が必要（全員承認が必要な重要変更向け）<br>
+  ・カスタム応答（2種）／順次承認</div>
+  <div class="step"><div class="t">依頼内容の設定</div>
+  タイトル：<code>【承認依頼】&lt;管理No&gt; &lt;管理タスク名&gt;</code>、担当者＝インフラ管理者のメールアドレス（複数可・セミコロン区切り）、詳細（Markdown可）に履歴明細・予定日を記載、「アイテムリンク」に該当リスト項目のURLを設定。承認者には Teams／Outlook に承認カードが自動で届き、<b>本文を確認して［承認］ボタンを押すだけ</b>です。</div>
+  <div class="step"><div class="t">承認結果の書き戻し</div>
+  「条件」：<code>結果（outcome）が Approve に等しい</code> → SharePoint「<b>項目の更新</b>」（リスト＝タスク管理）：<br>
+  ・承認日付 ＝ 動的コンテンツ「完了日（completionDate）」※UTCのため日本時間表示には <code>convertTimeZone(...,'UTC','Tokyo Standard Time','yyyy/MM/dd HH:mm')</code> を適用<br>
+  ・承認者 ＝ 動的コンテンツ「応答 承認者 Email（responses responder email）」をユーザー列の Claims に設定<br>
+  ・ステータス ＝「承認済」<br>
+  拒否の場合はステータス「差し戻し」に更新し、コメント（responses comments）を添えて自分へメール通知。</div>
+</div>
+<div class="box info">
+  ・承認フローは Dataverse に保存されますが、<b>既定環境なら Dataverse は自動作成され、E3 で追加費用は不要</b>（公式明記：「標準コネクタを使えるライセンスがあれば承認フローを作成できる」）。<br>
+  ・要件どおり「承認依頼も Forms から」としたい場合は、Forms②の「作業前承認を依頼する＝はい」で本分岐が起動する設計（§8 フロー2）がそれに該当します。承認専用フォームを別に立てることも可能です。<br>
+  ・タイムアウト注意：「開始して承認を待機」はフローの実行期間上限（30日）を超えると失敗します。長期未応答が想定される場合はリマインダー（並列分岐で遅延+催促メール）を追加してください。
+</div>
+<p class="src">出典：承認の開始（5種類・Teams/Outlook応答） <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/power-automate/get-started-approvals">Get started with approvals</a>（2026-04-29版）／出力スキーマ（responder.email・responseDate 等） <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/connectors/approvals/">Approvals コネクタリファレンス</a>／SharePoint書き戻しチュートリアル <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/power-automate/modern-approvals">Create modern approvals</a></p>
+
+<h2 id="s12">12. 補足要件②：ガントチャート管理（4案比較）</h2>
+<p><b>事実確認：Microsoft Lists（モダンUI）の標準ビューは「リスト／ギャラリー／掲示板／カレンダー」の4種で、ガント／タイムラインビューは2026年時点で存在しません</b>（Microsoft Q&amp;A でも公式に「ネイティブのガントはない」と回答）。実現手段は以下の4案です。</p>
+<table>
+  <tr><th>案</th><th>追加費用</th><th>概要</th><th>評価</th></tr>
+  <tr><td><b>A. リストビューの JSON 書式設定</b><br><span class="badge free">E3のみ・追加費用ゼロ</span></td><td>なし</td><td>SharePoint 公式のビュー書式設定（JSON）でガント風バーを描画。Microsoft 公認コミュニティ PnP の「<b>Project Gantt Chart</b>」ビューサンプル（マイルストーン・進捗バー・担当者表示対応、MITライセンス）や「Monthly/Yearly Gantt」列サンプルを、リストの「ビューの書式設定 → 詳細モード」に貼り付けて適用</td><td class="ok">◎ 推奨（第一段階）。同じリストデータのまま切替表示可。依存関係線・ドラッグ操作は不可</td></tr>
+  <tr><td><b>B. Planner Plan 1 の追加</b><br><span class="badge paid">約 $10/ユーザー/月</span></td><td>閲覧・編集者分</td><td>Planner プレミアムプランの「タイムライン（ガント）」ビュー。依存関係・クリティカルパス対応。<b>E3 の基本 Planner では不可</b>。プランを「プレミアム」として作成した場合のみ表示され、Plan 1 ライセンス＋Project for Office サービス有効化が必要</td><td class="warn">○ 本格運用の正攻法。ただしタスクデータが Lists と二重管理になる（Power Automate で同期フロー追加は可能）</td></tr>
+  <tr><td><b>C. Power BI ＋ Gantt ビジュアル</b><br><span class="badge paid">共有には Pro 必要</span></td><td>Pro 約 $10/月〜</td><td>Microsoft 製無料カスタムビジュアル「Gantt」（AppSource・OSS）でリストを可視化。<b>E3 に Power BI Pro は含まれず</b>（E5のみ）、無償版は個人利用のみで共有不可</td><td class="warn">△ 報告先へ共有する用途では Pro が人数分必要になり割高</td></tr>
+  <tr><td><b>D. Excel ガント／クラシック タスクリスト</b><br><span class="badge free">追加費用ゼロ</span></td><td>なし</td><td>Excel：積み上げ横棒で疑似ガント（公式手順あり）。「エクスポート→Excelブック」はリストと接続され更新ボタンで再取得可。クラシックSharePoint「タスク」リストのガントビューは現存するがレガシー（モダンUI・Teamsタブ非対応、新規開発なし）</td><td class="warn">△ 補助手段。クラシックリストの新規採用は非推奨</td></tr>
+</table>
+<h3>案A（推奨）の適用手順</h3>
+<div class="steps" style="counter-reset:step;">
+  <div class="step"><div class="t">リストAに日付列を確認</div>予定開始日・予定終了日（§5で作成済み）が必要です。</div>
+  <div class="step"><div class="t">PnP サンプルの取得</div>GitHub「pnp/List-Formatting」の <code>view-samples/project-gantt-chart</code> から JSON を取得（README に列要件の記載あり。列の内部名をサンプルに合わせるか JSON 側を自リストの内部名に置換）。</div>
+  <div class="step"><div class="t">ビューへ適用</div>ガント用の新規ビューを作成 → ビュー名ドロップダウン「現在のビューの書式設定」→「詳細モード」→ JSON を貼り付けて保存。以後ビュー切替だけでガント表示できます。</div>
+</div>
+<p class="src">出典：Listsにガントなし <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/answers/questions/5116894/microsoft-lists-timeline">Microsoft Q&amp;A</a>／Plannerタイムラインはプレミアム限定 <a target="_blank" rel="noopener" href="https://support.microsoft.com/en-us/planner/teams/advanced-capabilities-with-premium-plans-in-planner">Advanced capabilities with premium plans</a>／PnP ガントサンプル <a target="_blank" rel="noopener" href="https://github.com/pnp/List-Formatting/blob/master/view-samples/project-gantt-chart/README.md">pnp/List-Formatting: project-gantt-chart</a>（<a target="_blank" rel="noopener" href="https://adoption.microsoft.com/en-us/sample-solution-gallery/sample/pnp-list-formatting-generic-monthly-gantt-chart/">Microsoft Adoption ギャラリー掲載</a>）／ビュー書式設定公式 <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/sharepoint/dev/declarative-customization/view-formatting">View formatting</a>／Excelガント公式手順 <a target="_blank" rel="noopener" href="https://support.microsoft.com/en-us/office/present-your-data-in-a-gantt-chart-in-excel-f8910ab4-ceda-4521-8207-f0fb34d9e2b6">Present your data in a Gantt chart in Excel</a>／E3にPower BI Proなし <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/answers/questions/5406264/if-we-want-to-keep-e3-license-and-also-if-we-want">Microsoft Q&amp;A</a></p>
+
+<h2 id="s13">13. 制限事項・運用上の注意</h2>
+<table>
+  <tr><th>項目</th><th>内容と対策</th></tr>
+  <tr><td>1人運用の属人化</td><td>フローは「共同所有者」に上長またはサービスアカウントを追加。Forms も「共同作成またはグループフォームへの移管」を検討（グループフォームならアップロード先がグループの SharePoint になり、個人 OneDrive 依存も解消）。</td></tr>
+  <tr><td>Forms ファイルアップロード</td><td>組織内ユーザー限定・1質問最大10ファイル・1ファイル最大1GB。回答者が組織外の場合は使用不可（本件は社内運用のため影響なし）。</td></tr>
+  <tr><td>フロー実行上限</td><td>E3シード権は 6,000 API リクエスト/ユーザー/日（公式値・移行期間中は実質緩和）。本規模では問題にならないが、無駄なループや1分間隔の定期フローは避ける。</td></tr>
+  <tr><td>承認の30日タイムアウト</td><td>「開始して承認を待機」はフロー実行上限30日で失敗する。放置されやすい場合は催促分岐を追加。</td></tr>
+  <tr><td>承認メールの応答者制限</td><td>Outlook の actionable メール応答は組織内ユーザーが対象（ゲストは承認センターから応答）。時刻出力は UTC のため日本時間変換式を必ず適用。</td></tr>
+  <tr><td>ルックアップ列の制約</td><td>展開表示できる親列はテキスト/数値/日付のみ。ビューあたりルックアップ系12列既定上限。リストビューのしきい値5,000件（インデックス列とフィルタービューで回避）。</td></tr>
+  <tr><td>更新ログの完全性</td><td>フロー3はポーリング型トリガーのため、短時間の連続更新が1回にまとめられる場合がある。列単位の完全な差分が必要な場合は「SharePoint に HTTP 要求を送信」で REST（<code>/_api/web/lists/getByTitle('タスク管理')/items(ID)/versions</code>）からバージョン履歴を取得して記録する拡張が可能（標準コネクタ内で実現可）。</td></tr>
+  <tr><td>Purview 監査の保持</td><td>E3 は180日固定（延長は E5/Premium アドオン）。長期保管は更新ログリスト＋定期CSV（第2層）で担保する設計とした。</td></tr>
+</table>
+
+<h2 id="s14">14. 出典一覧（主要）</h2>
+<ol style="font-size:13px;">
+  <li>Power Automate ライセンスの種類（E3シード権＝標準コネクタのみ）: <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/power-platform/admin/power-automate-licensing/types">learn.microsoft.com/power-platform/admin/power-automate-licensing/types</a>（2026-03-30）</li>
+  <li>標準コネクタ一覧: <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/connectors/connector-reference/connector-reference-standard-connectors">learn.microsoft.com/connectors/connector-reference-standard-connectors</a>（2026-07-14）</li>
+  <li>承認の概要（種類・Teams/Outlook応答・Dataverse自動作成・必要ライセンス）: <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/power-automate/get-started-approvals">learn.microsoft.com/power-automate/get-started-approvals</a>（2026-04-29）</li>
+  <li>Approvals コネクタ出力スキーマ: <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/connectors/approvals/">learn.microsoft.com/connectors/approvals</a></li>
+  <li>承認結果のSharePoint書き戻しチュートリアル: <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/power-automate/modern-approvals">learn.microsoft.com/power-automate/modern-approvals</a></li>
+  <li>Forms でよく使用されるシナリオ（リスト登録・アップロードJSON解析）: <a target="_blank" rel="noopener" href="https://learn.microsoft.com/ja-jp/power-automate/forms/popular-scenarios">learn.microsoft.com/ja-jp/power-automate/forms/popular-scenarios</a>（2026-01）</li>
+  <li>Forms ファイルアップロード質問の公式仕様: <a target="_blank" rel="noopener" href="https://support.microsoft.com/en-us/forms/add-questions-that-allow-for-file-uploads-in-microsoft-forms">support.microsoft.com（Add questions that allow for file uploads）</a></li>
+  <li>Forms 上限（200問・500万回答ほか）: <a target="_blank" rel="noopener" href="https://support.microsoft.com/en-us/office/form-question-response-and-character-limits-in-microsoft-forms-ec15323d-92a4-4c33-bf88-3fdb9e5b5fea">support.microsoft.com（Form limits）</a></li>
+  <li>ルックアップ列によるリスト関係: <a target="_blank" rel="noopener" href="https://support.microsoft.com/en-us/office/create-list-relationships-by-using-unique-and-lookup-columns-80a3e0a6-8016-41fb-ad09-8bf16d490632">support.microsoft.com（Create list relationships）</a></li>
+  <li>バージョン管理のしくみ・構成: <a target="_blank" rel="noopener" href="https://support.microsoft.com/en-us/sharepoint/lists/documents-and-library/how-versioning-works-in-lists-and-libraries">support.microsoft.com（How versioning works）</a> / <a target="_blank" rel="noopener" href="https://support.microsoft.com/en-us/sharepoint/lists/documents-and-library/enable-and-configure-versioning-for-a-list-or-library">同（Enable and configure versioning）</a></li>
+  <li>Power Automate アンチパターン（無限ループ回避）: <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/power-automate/guidance/coding-guidelines/avoid-anti-patterns">learn.microsoft.com/power-automate/guidance/coding-guidelines/avoid-anti-patterns</a></li>
+  <li>データ操作（CSVテーブルの作成）: <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/power-automate/data-operations">learn.microsoft.com/power-automate/data-operations</a></li>
+  <li>Purview 監査ソリューション概要（E3=Standard・180日）: <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/purview/audit-solutions-overview">learn.microsoft.com/purview/audit-solutions-overview</a> / 対象アクティビティ: <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/purview/audit-log-activities">audit-log-activities</a> / 検索・エクスポート: <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/purview/audit-search">audit-search</a></li>
+  <li>リストの Excel/CSV エクスポート: <a target="_blank" rel="noopener" href="https://support.microsoft.com/en-us/sharepoint/lists/data-and-lists/export-to-excel-from-sharepoint-or-lists">support.microsoft.com（Export to Excel）</a></li>
+  <li>Planner プレミアム機能（Timeline）: <a target="_blank" rel="noopener" href="https://support.microsoft.com/en-us/planner/teams/advanced-capabilities-with-premium-plans-in-planner">support.microsoft.com（Advanced capabilities with premium plans）</a></li>
+  <li>PnP List-Formatting ガントサンプル: <a target="_blank" rel="noopener" href="https://github.com/pnp/List-Formatting/blob/master/view-samples/project-gantt-chart/README.md">github.com/pnp/List-Formatting（project-gantt-chart）</a> / ビュー書式設定公式: <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/sharepoint/dev/declarative-customization/view-formatting">view-formatting</a></li>
+  <li>API 要求の制限と割り当て（E3=6,000/日）: <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/power-platform/admin/api-request-limits-allocations">learn.microsoft.com/power-platform/admin/api-request-limits-allocations</a>（2026-03-30）</li>
+  <li>ライセンスサービスプラン一覧（SPE_E3構成）: <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/entra/identity/users/licensing-service-plan-reference">learn.microsoft.com/entra（licensing-service-plan-reference）</a></li>
+</ol>
+
+<footer>
+  本報告書は 2026年7月16日時点の Microsoft 公式ドキュメント（learn.microsoft.com / support.microsoft.com、各ページの更新日は本文に併記）および Microsoft 公認コミュニティ（PnP）の情報に基づき作成。仕様・ライセンス条件は変更される可能性があるため、実装時に最新の公式ドキュメントを確認してください。
+</footer>
+</div>
+</body>
+</html>
